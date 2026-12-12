@@ -9,7 +9,7 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 		<http:listener-connection host="0.0.0.0" port="8081" />
 	</http:listener-config>
 	<flow name="order-system-apiFlow" doc:id="1f877e4a-15fe-4bfd-9b72-f598c7eff04c" >
-		<http:listener doc:name="Listener" doc:id="a9215f93-ea09-4ae7-8848-cedf3e95e44d" config-ref="HTTP_Listener_config" path="/orders">
+		<http:listener doc:name="Listener" doc:id="a9215f93-ea09-4ae7-8848-cedf3e95e44d" config-ref="HTTP_Listener_config" path="/orders" allowedMethods="GET">
 			<ee:repeatable-file-store-stream bufferUnit="MB" />
 		</http:listener>
 		<logger level="INFO" doc:name="Logger" doc:id="b6ab126e-df4c-42c0-bdaa-b57d40c3c3e2" message='#["START get-orders correlationId=" ++ correlationId]'/>
