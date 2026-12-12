@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="19070939-9a94-42fc-9d86-1d599f8fe155" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="order-system-apiFlow" doc:id="1f877e4a-15fe-4bfd-9b72-f598c7eff04c" >
+		<http:listener doc:name="Listener" doc:id="a9215f93-ea09-4ae7-8848-cedf3e95e44d" config-ref="HTTP_Listener_config" path="/orders">
+			<ee:repeatable-file-store-stream bufferUnit="MB" />
+		</http:listener>
+		<logger level="INFO" doc:name="Logger" doc:id="b6ab126e-df4c-42c0-bdaa-b57d40c3c3e2" message='#["START get-orders correlationId=" ++ correlationId]'/>
+		<ee:transform doc:name="Transform Message" doc:id="9a72736a-d10f-4efc-8f2b-403ea1577eed" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+var orders = [
+  { id: "O-1001", status: "SHIPPED", date: "2026-12-01T10:30:00Z",
+    customer: { email: "a@example.com" },
+    items: [ { sku: "A1", qty: 2, price: 10.00 }, { sku: "B2", qty: 1, price: 25.50 } ] },
+  { id: "O-1002", status: "PENDING", date: "2026-12-03T08:15:00Z",
+    customer: { email: null },
+    items: [ { sku: "C3", qty: 4, price: 5.00 } ] },
+  { id: "O-1003", status: "SHIPPED", date: "2026-12-05T17:45:00Z",
+    customer: { email: "c@example.com" },
+    items: null }
+]
+---
+orders
+  map ((order) -> {
+      orderId: order.id,
+      status: order.status,
+      total: (order.items default []) reduce ((item, acc = 0) -> acc + (item.qty * item.price)),
+      orderDate: (order.date as DateTime) as String {format: "yyyy-MM-dd"},
+      email: order.customer.email default "unknown@example.com"
+  })]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="924b1493-06af-4ecf-9d14-0700742e2188" message='#["END get-orders correlationId=" ++ correlationId]'/>
+	</flow>
+</mule>
