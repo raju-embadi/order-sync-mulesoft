@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="order-system-api-test-suite.xml" />
+	<munit:test name="getOrders_statusShipped_returnsOnlyShippedOrders" doc:id="d78ff143-7909-4d8e-bb40-7c7d65e50ec9" description="Test">
+		<munit:behavior >
+			<munit:set-event doc:name="Set Event" doc:id="0261caeb-bb03-4bf8-b57e-9052b0587641" >
+				<munit:attributes value='#[{ queryParams: { status: "SHIPPED" } }]' />
+			</munit:set-event>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to order-system-apiFlow" doc:id="0e2b9ce5-aa7c-4961-bad7-8d9589591754" name="order-system-apiFlow"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="Expected 2 SHIPPED orders" doc:id="42cefd1f-7c48-46f7-abaa-817fe5727562" message="Expected 2 SHIPPED orders but got a different count">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload must haveSize(2)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="All returned orders are SHIPPED" doc:id="5c8a5f8d-83eb-44d0-aaaa-5ce958595352" >
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload.status must equalTo(["SHIPPED", "SHIPPED"])]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
+
+
+</mule>
