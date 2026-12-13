@@ -13,19 +13,19 @@
 			<flow-ref doc:name="Flow-ref to order-system-apiFlow" doc:id="6c132314-1f85-4dc6-89b2-35124abc9f13" name="order-system-apiFlow"/>
 		</munit:execution>
 		<munit:validation >
-			<munit-tools:assert doc:name="Assert expression" doc:id="31ee5522-5934-442e-9cfb-f2403a2ca6f2" >
+			<munit-tools:assert doc:name="Confirming OrderID" doc:id="31ee5522-5934-442e-9cfb-f2403a2ca6f2" >
 				<munit-tools:that ><![CDATA[#[%dw 2.0
 import * from dw::test::Asserts
 ---
 payload[0].orderId must equalTo("O-1001")]]]></munit-tools:that>
 			</munit-tools:assert>
-			<munit-tools:assert doc:name="Assert expression" doc:id="d89ba51c-5080-4e1f-812b-dacf07db646f" >
+			<munit-tools:assert doc:name="Expected first order total 45.5" doc:id="d89ba51c-5080-4e1f-812b-dacf07db646f" >
 				<munit-tools:that ><![CDATA[#[%dw 2.0
 import * from dw::test::Asserts
 ---
-payload[0].total must equalTo(45)]]]></munit-tools:that>
+payload[0].total must equalTo(45.5)]]]></munit-tools:that>
 			</munit-tools:assert>
-			<munit-tools:assert doc:name="Assert expression" doc:id="c23b713a-cba6-4176-a726-a55723b242ea" >
+			<munit-tools:assert doc:name="Complete Order Details" doc:id="c23b713a-cba6-4176-a726-a55723b242ea" >
 				<munit-tools:that ><![CDATA[#[%dw 2.0
 import * from dw::test::Asserts
 ---
