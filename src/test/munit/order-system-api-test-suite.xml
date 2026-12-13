@@ -39,6 +39,38 @@ payload[0] must equalTo({
 			</munit-tools:assert>
 		</munit:validation>
 	</munit:test>
+	<munit:test name="getOrders_invalidStatus_returns400WithCorrelationId" doc:id="44542694-18ce-4269-aaec-3b7b01e0c873" description="Test">
+		<munit:behavior >
+			<munit:set-event doc:name="Set Event" doc:id="d278751c-92e8-489a-85f9-78438ee4596d" >
+				<munit:attributes value='#[{ queryParams: { status: "XYZ" } }]' />
+			</munit:set-event>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="bcc5bef6-43ee-43d6-b5b6-b78f762a2a07" >
+				<flow-ref doc:name="Flow-ref to order-system-apiFlow" doc:id="d5f80352-0b89-49a4-a259-a036777e4a5d" name="order-system-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="a259a301-e5cf-4067-981f-fa2a9131acbf" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="HTTP status variable is 400" doc:id="2de88ed0-fb06-4e63-8adb-083255056771" message="Expected httpStatus 400 for invalid status">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+vars.httpStatus must equalTo(400)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Error body says BAD_REQUEST" doc:id="9e70ac0f-7b7b-4bcf-937e-9e9e6299248c" message="Expected error code BAD_REQUEST in response body">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.error must equalTo("BAD_REQUEST")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Error body has a correlationId" doc:id="1dc081c6-0737-45a1-be27-4d14b9e64a0a" message="Expected a correlationId in the error response">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+(payload.correlationId != null) must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
 
 
 </mule>
