@@ -1,44 +1,136 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
-http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
-http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
-	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="19070939-9a94-42fc-9d86-1d599f8fe155" >
-		<http:listener-connection host="0.0.0.0" port="8081" />
-	</http:listener-config>
-	<flow name="order-system-apiFlow" doc:id="1f877e4a-15fe-4bfd-9b72-f598c7eff04c" >
-		<http:listener doc:name="Listener" doc:id="a9215f93-ea09-4ae7-8848-cedf3e95e44d" config-ref="HTTP_Listener_config" path="/orders" allowedMethods="GET">
-			<ee:repeatable-file-store-stream bufferUnit="MB" />
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+      http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+      http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+      http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+    <!-- HTTP Listener Configuration -->
+    <http:listener-config name="HTTP_Listener_config">
+        <http:listener-connection host="0.0.0.0" port="8081"/>
+    </http:listener-config>
+
+    <!-- Main API Flow -->
+    <configuration-properties doc:name="Configuration properties" doc:id="4ec68377-fc6c-486a-9b55-44f7fb5e3c85" file="schemas/config.yaml" />
+	<flow name="order-system-apiFlow">
+
+        <!-- 1. Receive HTTP Request -->
+        <http:listener
+            config-ref="HTTP_Listener_config"
+            path="/orders"
+            allowedMethods="GET"
+            doc:name="HTTP Listener">
+			<http:response statusCode="200" />
+			<http:error-response statusCode="#[vars.httpStatus default 500]" >
+				<http:body ><![CDATA[#[payload]]]></http:body>
+			</http:error-response>
 		</http:listener>
-		<logger level="INFO" doc:name="Logger" doc:id="b6ab126e-df4c-42c0-bdaa-b57d40c3c3e2" message='#["START get-orders correlationId=" ++ correlationId]'/>
-		<ee:transform doc:name="Transform Message" doc:id="9a72736a-d10f-4efc-8f2b-403ea1577eed" >
-			<ee:message >
-				<ee:set-payload ><![CDATA[%dw 2.0
+
+        <!-- 2. Load Orders JSON -->
+        <logger level="INFO" message="#['START get-orders correlationId=' ++ correlationId]" doc:name="Start Logger" />
+		<set-payload
+            value='#[readUrl("classpath://schemas/input.json", "application/json")]'
+            doc:name="Load Orders JSON"/>
+
+        <!-- 3. Log Incoming Request -->
+
+        <!-- 4. Validate Status -->
+        <choice doc:name="Status Filter">
+
+            <!-- Valid status or no status -->
+            <when expression="#[attributes.queryParams.status == null or&#10;  (p('orders.allowedStatuses') splitBy ','&#10;  contains attributes.queryParams.status)]">
+
+                <!-- 5. Filter Orders -->
+                <ee:transform doc:name="Filter Orders">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
 output application/json
-var orders = [
-  { id: "O-1001", status: "SHIPPED", date: "2026-12-01T10:30:00Z",
-    customer: { email: "a@example.com" },
-    items: [ { sku: "A1", qty: 2, price: 10.00 }, { sku: "B2", qty: 1, price: 25.50 } ] },
-  { id: "O-1002", status: "PENDING", date: "2026-12-03T08:15:00Z",
-    customer: { email: null },
-    items: [ { sku: "C3", qty: 4, price: 5.00 } ] },
-  { id: "O-1003", status: "SHIPPED", date: "2026-12-05T17:45:00Z",
-    customer: { email: "c@example.com" },
-    items: null }
-]
+// Defaults (single place to change)
+var defaultEmail = "unknown@example.com"
+var defaultTotal = 0
+var defaultDate  = null
+var dateFormat   = "yyyy-MM-dd"
+
+// isBlank (dw::Core, Mule 4.3+/DW 2.2+) is true for null, "" and whitespace-only strings
+fun safeEmail(email) =
+  if (isBlank(email)) defaultEmail else email
+
+fun safeTotal(items) =
+  if (isEmpty(items)) defaultTotal
+  else items reduce ((item, acc = 0) -> acc + ((item.qty default 0) * (item.price default 0)))
+
+fun safeDate(date) =
+  if (isBlank(date)) defaultDate
+  else (date as DateTime) as String {format: dateFormat}
+var statusParam = attributes.queryParams.status default null
 ---
-orders
+(payload default [])
+  filter ((order) -> statusParam == null or order.status == statusParam)
   map ((order) -> {
-      orderId: order.id,
-      status: order.status,
-      total: (order.items default []) reduce ((item, acc = 0) -> acc + (item.qty * item.price)),
-      orderDate: (order.date as DateTime) as String {format: "yyyy-MM-dd"},
-      email: order.customer.email default "unknown@example.com"
+      orderId:   order.id,
+  status:    order.status,
+  total:     safeTotal(order.items),
+  orderDate: safeDate(order.date),
+  email:     safeEmail(order.customer.email)
   })]]></ee:set-payload>
-			</ee:message>
-		</ee:transform>
-		<logger level="INFO" doc:name="Logger" doc:id="924b1493-06af-4ecf-9d14-0700742e2188" message='#["END get-orders correlationId=" ++ correlationId]'/>
-	</flow>
+                    </ee:message>
+                </ee:transform>
+
+                <!-- 6. Log Successful Request -->
+				<logger
+                    level="INFO"
+                    message="#['END get-orders correlationId=' ++ correlationId]"
+                    doc:name="Success Logger"/>
+
+            </when>
+
+            <!-- Invalid status -->
+            <otherwise>
+                <raise-error
+                    type="APP:BAD_REQUEST"
+                    description="Invalid order status. Allowed values: SHIPPED, PENDING, CANCELLED"
+                    doc:name="Invalid Status Error"/>
+            </otherwise>
+
+        </choice>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="Handle Bad Request" doc:id="ba925ba3-6e3c-4327-8e91-e77402561208" type="APP:BAD_REQUEST">
+				<set-variable value="#[400]" doc:name="Set Variable" doc:id="7aa4cc14-e829-4c30-8ab2-619e2f7e048d" variableName="httpStatus"/>
+				<ee:transform doc:name="Transform Message" doc:id="f9f77c54-e736-4aee-9719-48aeeec7d5d9" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "BAD_REQUEST",
+    message: error.description default "Invalid request parameter",
+    correlationId: correlationId
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="Handle Unexpected Error" doc:id="cf724524-9e19-4752-80c5-6bba4d539960" type="ANY">
+				<set-variable value="#[500]" doc:name="Set Variable" doc:id="6f9d9ae3-bcd4-4fa9-bab3-ce560f79f883" variableName="httpStatus"/>
+				<ee:transform doc:name="Transform Message" doc:id="5dbf10e7-a2fd-48a7-a15e-69bd31f454fa" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "INTERNAL_SERVER_ERROR",
+    message: "An unexpected error occurred. Please contact support.",
+    correlationId: correlationId
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+
+    </flow>
+
 </mule>
