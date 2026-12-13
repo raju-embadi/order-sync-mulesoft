@@ -1,0 +1,2 @@
+orders:
+  allowedStatuses: "SHIPPED,PENDING,CANCELLED"
