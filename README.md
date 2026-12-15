@@ -26,6 +26,19 @@ API into a 3-layer design (System / Process / Experience).
   *(add your business reasoning here)*
 - Placeholder emails use the reserved example.com domain
 - Errors return JSON with a correlationId and no internal details
+  
+## Bug reproduced from production: 429 returned as 500
+A backend rate-limit error (429) was being caught by the catch-all
+handler and returned to the caller as a 500.
+
+1. Wrote a failing MUnit test (mocked HTTP:TOO_MANY_REQUESTS)
+   -> expected 429, actual 500
+2. Added a dedicated handler above the catch-all
+   -> 429 preserved, with a JSON body and correlationId
+3. Test passes; each assertion was verified to fail before being trusted.
+
+Note: the backend call is simulated with a mock, since this API has no
+real outbound HTTP request yet.
 
 ## Tech
 Mule 4 EE, DataWeave 2.0, Git feature-branch workflow
