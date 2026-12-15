@@ -10,9 +10,9 @@ API into a 3-layer design (System / Process / Experience).
 ## Current status
 - [x] GET /orders returns transformed order data (DataWeave 2.0)
 - [x] Correlation ID logging (START/END per request)
-- [ ] Query filter: GET /orders?status=SHIPPED
-- [ ] Global error handling (400 / 404 / 500 in JSON)
-- [ ] MUnit tests
+- [x] Query filter: GET /orders?status=SHIPPED
+- [x] Global error handling (400 / 404 / 500 in JSON)
+- [x] MUnit tests
 - [ ] RAML/OAS spec and Exchange publishing
 - [ ] Process and System APIs
 

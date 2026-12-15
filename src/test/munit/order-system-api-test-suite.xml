@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="order-system-api-test-suite.xml" />
+	<munit:test name="getOrders_noStatus_returnsAllOrdersInContractShape" doc:id="d731b558-e490-4e46-a773-99304ce18103" description="Test">
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to order-system-apiFlow" doc:id="6c132314-1f85-4dc6-89b2-35124abc9f13" name="order-system-apiFlow"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="Confirming OrderID" doc:id="31ee5522-5934-442e-9cfb-f2403a2ca6f2" >
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[0].orderId must equalTo("O-1001")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Expected first order total 45.5" doc:id="d89ba51c-5080-4e1f-812b-dacf07db646f" >
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[0].total must equalTo(45.5)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Complete Order Details" doc:id="c23b713a-cba6-4176-a726-a55723b242ea" >
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[0] must equalTo({
+  orderId: "O-1001",
+  status: "SHIPPED",
+  total: 45.5,
+  orderDate: "2026-12-01",
+  email: "a@example.com"
+})]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="getOrders_invalidStatus_returns400WithCorrelationId" doc:id="44542694-18ce-4269-aaec-3b7b01e0c873" description="Test">
+		<munit:behavior >
+			<munit:set-event doc:name="Set Event" doc:id="d278751c-92e8-489a-85f9-78438ee4596d" >
+				<munit:attributes value='#[{ queryParams: { status: "XYZ" } }]' />
+			</munit:set-event>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="bcc5bef6-43ee-43d6-b5b6-b78f762a2a07" >
+				<flow-ref doc:name="Flow-ref to order-system-apiFlow" doc:id="d5f80352-0b89-49a4-a259-a036777e4a5d" name="order-system-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="a259a301-e5cf-4067-981f-fa2a9131acbf" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="HTTP status variable is 400" doc:id="2de88ed0-fb06-4e63-8adb-083255056771" message="Expected httpStatus 400 for invalid status">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+vars.httpStatus must equalTo(400)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Error body says BAD_REQUEST" doc:id="9e70ac0f-7b7b-4bcf-937e-9e9e6299248c" message="Expected error code BAD_REQUEST in response body">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.error must equalTo("BAD_REQUEST")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Error body has a correlationId" doc:id="1dc081c6-0737-45a1-be27-4d14b9e64a0a" message="Expected a correlationId in the error response">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+(payload.correlationId != null) must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="getOrders_unexpectedFailure_returns500WithGenericMessage" doc:id="c98fcbdb-9432-480c-a5c5-81255b3c2c3c" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="1e9bc4c3-a05e-415c-bf8c-fac453fc93cc" processor="set-payload">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Load Orders JSON" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="5ecf0818-72a9-4463-afc0-7ce34fadd21a" >
+				<flow-ref doc:name="Flow-ref to order-system-apiFlow" doc:id="f7b108dc-8002-407e-a115-01f7c591f300" name="order-system-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="262ff6d4-427f-4a66-8f66-22e17351810e" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="Assert expression" doc:id="e1ee9696-8e94-4908-ac85-1eb8aca85e06" message="Expected httpStatus 500">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+vars.httpStatus must equalTo(500)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Assert expression" doc:id="854072a6-179b-43c9-8182-6f6f5a21bd77" message="Expected Internal Server error">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.error must equalTo("INTERNAL_SERVER_ERROR")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Assert expression" doc:id="478a4421-dae6-4e0b-b743-9b9f5149ce2a" message="Expected the generic 500 message with no internal details">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.message must equalTo("An unexpected error occurred. Please contact support.")]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
+
+
+</mule>
