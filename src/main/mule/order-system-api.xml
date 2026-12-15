@@ -114,6 +114,21 @@ output application/json
 					</ee:message>
 				</ee:transform>
 			</on-error-propagate>
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="dc0b8dc7-a1d4-4251-84ed-c56e6520f9d8" when="#[(error.errorType.namespace ++ ':' ++ error.errorType.identifier) == 'HTTP:TOO_MANY_REQUESTS']">
+				<set-variable value="#[429]" doc:name="Set Variable" doc:id="1f16a252-2c7c-4516-a4d1-f232008355ef" variableName="httpStatus"/>
+				<ee:transform doc:name="Transform Message" doc:id="e8311920-d26e-4500-a61f-5e7b8585fd7d" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "TOO_MANY_REQUESTS",
+    message: "Rate limit exceeded. Please retry later.",
+    correlationId: correlationId
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
 			<on-error-propagate enableNotifications="true" logException="true" doc:name="Handle Unexpected Error" doc:id="cf724524-9e19-4752-80c5-6bba4d539960" type="ANY">
 				<set-variable value="#[500]" doc:name="Set Variable" doc:id="6f9d9ae3-bcd4-4fa9-bab3-ce560f79f883" variableName="httpStatus"/>
 				<ee:transform doc:name="Transform Message" doc:id="5dbf10e7-a2fd-48a7-a15e-69bd31f454fa" >
