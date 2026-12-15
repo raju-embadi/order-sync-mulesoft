@@ -108,6 +108,43 @@ payload.message must equalTo("An unexpected error occurred. Please contact suppo
 			</munit-tools:assert>
 		</munit:validation>
 	</munit:test>
+	<munit:test name="getOrders_backend429_returns429WithCorrelationId" doc:id="f8a074e0-90d6-4560-96b7-0805cd05cf60" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="bcd3f572-88e2-4ff8-a2c5-221f84567895" processor="set-payload">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Load Orders JSON" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="HTTP:TOO_MANY_REQUESTS" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="4e07b6ab-cfa0-41db-880f-5dc75bf76262" >
+				<flow-ref doc:name="Flow-ref to order-system-apiFlow" doc:id="e0361093-8e26-4381-b695-702e899b88c3" name="order-system-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="9dd82962-54b0-45fb-9313-cb33de0e9941" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="Assert expression" doc:id="9d0b7222-bec0-4d04-bf5b-8652778824e8" message="Expected httpStatus 429 for backend rate limit">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+vars.httpStatus must equalTo(429)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Assert expression" doc:id="d69909d2-a2f8-4b0f-a183-f70e85a5bc1c" message="Expected TOO_MANY_REQUESTS in response body">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.error must equalTo("TOO_MANY_REQUESTS")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Assert expression" doc:id="f44ffc28-b949-4e37-8480-7ee432c46606" message="Expected a correlationId in the error response">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+(payload.correlationId != null) must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
 
 
 </mule>
