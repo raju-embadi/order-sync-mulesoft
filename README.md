@@ -40,5 +40,18 @@ handler and returned to the caller as a 500.
 Note: the backend call is simulated with a mock, since this API has no
 real outbound HTTP request yet.
 
+Simulator test:
+
+first add simulateError: "none" in cinfig.yaml, then add the below xml after start logger 
+
+<choice doc:name="Simulated failure (local testing only)">
+    <when expression="#[p('orders.simulateError') == '429']">
+        <raise-error type="APP:TOO_MANY_REQUESTS"
+            description="Simulated rate limit (local testing)"/>
+    </when>
+</choice>
+
+before starting the test , set the simulator in config.yaml to 429 and run the api to test the 429 error return at experience api.
+
 ## Tech
 Mule 4 EE, DataWeave 2.0, Git feature-branch workflow
