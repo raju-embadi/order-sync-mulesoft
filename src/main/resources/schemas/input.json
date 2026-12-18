@@ -7,6 +7,6 @@
     "items": [ { "sku": "A1", "qty": 1, "price": 10.00 } ] },
   { "id": "O-2001", "status": "PENDING", "date": "2026-12-07T09:00:00Z", "customer": { "email": "" }, "items": null },
   { "id": "O-2002", "status": "CANCELLED", "customer": { "email": "d@example.com" }, "items": [] },
-  { "id": "O-4001", "status": "NEW", "date": "2026-12-05T17:45:00Z",
+  { "id": "O-4001", "status": "CANCELLED", "date": "2026-12-05T17:45:00Z",
     "items": [ { "sku": "A1", "qty": null, "price": 10 }, { "sku": "B2", "qty": 3 } ] }
 ]
