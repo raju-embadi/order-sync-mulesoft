@@ -7,3 +7,9 @@ mediaType: application/json
 /orders:
   get:
     description: Returns orders, optionally filtered by status.
+    queryParameters:
+      status:
+        type: string
+        required: false
+        description: Filter by order status. Case sensitive.
+        enum: [SHIPPED, PENDING, CANCELLED]
