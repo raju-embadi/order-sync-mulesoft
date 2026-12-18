@@ -43,3 +43,8 @@ types:
         body:
           application/json:
             type: ErrorResponse
+      500:
+        description: Unexpected server error. The message is generic and hides internal details.
+        body:
+          application/json:
+            type: ErrorResponse
