@@ -1,0 +1,9 @@
+#%RAML 1.0
+title: Order System API
+version: v1
+baseUri: http://localhost:8081
+mediaType: application/json
+
+/orders:
+  get:
+    description: Returns orders, optionally filtered by status.
