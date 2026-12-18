@@ -18,6 +18,12 @@ types:
       email:
         type: string
         description: Returns unknown@example.com when the source email is null or empty.
+  ErrorResponse:
+    type: object
+    properties:
+      error: string
+      message: string
+      correlationId: string
 
 /orders:
   get:
@@ -32,3 +38,8 @@ types:
         body:
           application/json:
             type: Order[]
+      400:
+        description: Invalid status value.
+        body:
+          application/json:
+            type: ErrorResponse
