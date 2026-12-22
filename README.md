@@ -13,10 +13,10 @@ API into a 3-layer design (System / Process / Experience).
 - [x] Query filter: GET /orders?status=SHIPPED (SHIPPED, PENDING or CANCELLED, case sensitive)
 - [x] Error handling in JSON with a correlationId: 400, 429 and 500
 - [x] MUnit tests (5)
-- [x] RAML contract in src/main/resources/api, published to Exchange as 1.0.0 (private)
+- [x] RAML contract in src/main/resources/api, published to Exchange as 1.0.1 (Stable, private)
 - [x] Managed API instance in API Manager (Sandbox), paired through Autodiscovery
 - [x] Process and Experience APIs (separate repositories, ports 8082 and 8083)
-- [ ] Contract 1.0.1 describing the gateway 429 and 401 bodies
+- [x] Contract 1.0.1 with the gateway 429 and 401 bodies, published and used by the API Manager instance
 
 ## How to run
 This app contains an Autodiscovery element, so it needs an API instance in
@@ -51,8 +51,13 @@ Three Mule 4 apps, each in its own repository. This repository is the System API
 ## API contract
 
 `src/main/resources/api/order-system-api.raml` describes GET /orders, the status
-filter (SHIPPED, PENDING, CANCELLED) and the 200, 400, 429 and 500 responses.
-It is published in Exchange as Order System API 1.0.0 (Stable, private).
+
+filter (SHIPPED, PENDING, CANCELLED) and the 200, 400, 401, 429 and 500 responses.
+
+It is published in Exchange as Order System API 1.0.1 (Stable, private). Version
+
+1.0.0 stays in Exchange, because a Stable version cannot be removed or overwritten.
+
 Nothing checks the code against the contract automatically.
 
 ## Error responses
@@ -65,9 +70,10 @@ Errors raised inside the flow return JSON with `error`, `message` and `correlati
 | 429 | TOO_MANY_REQUESTS | Backend or simulated rate limit |
 | 500 | INTERNAL_SERVER_ERROR | Any other failure, generic message |
 
-Responses written by an API Manager policy are different and are not in the
-1.0.0 contract. They have only an `error` field, no correlationId, and the
+Responses written by an API Manager policy are different. The contract describes
+them as the `GatewayError` type: only an `error` field, no correlationId, and the
 rejected call never reaches the flow:
+
 - Rate Limiting: 429, `{"error": "Quota has been exceeded"}`
   
 - Client ID Enforcement: 401, `{"error": "Authentication denied."}`
