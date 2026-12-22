@@ -24,6 +24,11 @@ types:
       error: string
       message: string
       correlationId: string
+  GatewayError:
+    type: object
+    description: Body written by an API Manager policy before the request reaches the flow. It has no message and no correlationId.
+    properties:
+      error: string
 
 /orders:
   get:
@@ -43,11 +48,20 @@ types:
         body:
           application/json:
             type: ErrorResponse
-      429:
-        description: Rate limit exceeded. Retry later.
+      401:
+        description: Client credentials are missing or not valid. Written by the Client ID Enforcement policy, so the request never reaches the flow.
+        headers:
+          www-authenticate:
+            type: string
+            description: Names the policy that rejected the call, for example Client-ID-Enforcement.
         body:
           application/json:
-            type: ErrorResponse
+            type: GatewayError
+      429:
+        description: Rate limit exceeded. Retry later. Written by the flow (ErrorResponse) or by a Rate Limiting policy before the flow (GatewayError).
+        body:
+          application/json:
+            type: ErrorResponse | GatewayError
       500:
         description: Unexpected server error. The message is generic and hides internal details.
         body:
